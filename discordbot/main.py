@@ -10,10 +10,7 @@ DISCORD_BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN')
 MINECRAFT_HOSTNAME = os.getenv('MINECRAFT_HOSTNAME')
 DOCKER_ENABLED = os.getenv('DOCKER_ENABLED')
 
-try:
-	MINECRAFT_PORT = int(os.getenv('MINECRAFT_PORT'))
-except ValueError:
-	MINECRAFT_PORT = 25565
+MINECRAFT_PORT = int(os.getenv('MINECRAFT_PORT') or 25565)
 
 if DISCORD_BOT_TOKEN is None:
     print('Missing DISCORD_BOT_TOKEN environment variable.')

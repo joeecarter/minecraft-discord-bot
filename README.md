@@ -25,7 +25,13 @@ You must provide the following environment variables with the -e flag:
 * GUILD_ID
 * CHANNEL_NAME
 
-Most of the commands expect your server to be running in docker with the container name 'mc'.
+These are optional:
+* MINECRAFT_PORT (defaults to 25565)
+* DOCKER_ENABLED (set it to anything to switch on the say, backup, restart and whitelist commands)
+
+The bot also needs the Message Content intent, which you switch on in the Discord developer portal under Bot.
+
+The commands that DOCKER_ENABLED switches on expect your server to be running in docker with the container name 'mc'.
 
 So if you are running the bot in docker you'll need to mount the docker socket from the host into the bots container (docker in docker! aka dind).
 
@@ -35,6 +41,7 @@ docker run -e DISCORD_BOT_TOKEN=REPLACE_ME \
     -e MINECRAFT_HOSTNAME=REPLACE_ME \
     -e GUILD_ID=REPLACE_ME \
     -e CHANNEL_NAME=REPLACE_ME \
+    -e DOCKER_ENABLED=true \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -it minecraft-discord-bot:latest
 ```
