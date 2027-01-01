@@ -1,7 +1,6 @@
 import asyncio
 import os
 import sys
-import time
 import discord
 from discord.ext import commands
 from discordbot.command import MinecraftCommand
@@ -11,14 +10,18 @@ from signal import SIGINT, SIGTERM
 class DiscordBot(commands.Bot):
 
     def __init__(self, players, container):
-        self.loop = asyncio.get_event_loop()
-        super(DiscordBot, self).__init__(loop=self.loop, status=discord.Status.online, command_prefix="!")
+        # Needed to read commands, and has to be switched on for the bot in the Discord developer portal too
+        intents = discord.Intents.default()
+        intents.message_content = True
+        super(DiscordBot, self).__init__(intents=intents, status=discord.Status.online, command_prefix="!")
 
         self.players = players
+        self.container = container
         self.guild = None
         self.channel = None
 
-        self.add_cog(MinecraftCommand(players, container))
+    async def setup_hook(self):
+        await self.add_cog(MinecraftCommand(self.players, self.container))
 
     async def on_message(self, message):
         await self.process_commands(message)
@@ -27,12 +30,10 @@ class DiscordBot(commands.Bot):
         guild_id = self.load_guild_id()
         channel_name = self.load_channel_name()
 
-        if guild_id is None:
-            await self.__print_guild_id_prompt()
-
         self.guild = self.get_guild(guild_id)
         if self.guild is None:
             await self.__print_guild_id_prompt()
+            return
 
         print('\nChannels:')
         for channel in self.guild.channels:
@@ -58,15 +59,13 @@ class DiscordBot(commands.Bot):
         await self.update_presence()
 
     def on_stop_signal(self):
-        self.send_message_sync('Bot is being redeployed (or something has gone very wrong)')
-        time.sleep(1)
-        sys.exit(0)
+        self.loop.create_task(self.stop())
 
-    async def send_message(self, message):
-        await self.channel.send(message)
-
-    def send_message_sync(self, message):
-        self.loop.create_task(self.send_message(message))
+    async def stop(self):
+        try:
+            await self.channel.send('Bot is being redeployed (or something has gone very wrong)')
+        finally:
+            await self.close()
 
     def find_channel(self, name):
         return discord.utils.find(lambda channel: channel.name == name, self.guild.channels)
@@ -82,17 +81,17 @@ class DiscordBot(commands.Bot):
         for guild in self.guilds:
             print(f'*  {guild.name} (id: {guild.id})\n')
 
-        self.clear()
         await self.close()
 
     def __init_player_events(self):
         loop = self.loop
 
+        # These are called from the polling thread
         def player_join(player):
-            loop.create_task(self.on_player_join(player))
+            asyncio.run_coroutine_threadsafe(self.on_player_join(player), loop)
 
         def player_leave(player):
-            loop.create_task(self.on_player_leave(player))
+            asyncio.run_coroutine_threadsafe(self.on_player_leave(player), loop)
 
         self.players.on_player_join(player_join)
         self.players.on_player_leave(player_leave)

@@ -1,13 +1,13 @@
 import time
 from threading import Thread, Lock
-from mcstatus import MinecraftServer
+from mcstatus import JavaServer
 
 
 class MinecraftServerPlayers(Thread):
 
     def __init__(self, hostname, port):
         super(MinecraftServerPlayers, self).__init__(daemon=True)
-        self.server = MinecraftServer(hostname, port)
+        self.server = JavaServer(hostname, port)
         self.players = self.__fetch_online_players()
         self.callback_join = None
         self.callback_leave = None
